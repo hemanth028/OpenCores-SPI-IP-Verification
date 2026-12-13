@@ -51,15 +51,17 @@ The testbench follows a modular, class-based architecture with separate componen
 ```
 
 ## Verification Features
-<img width="1671" height="1226" alt="{D3F40662-DEFF-4A92-9E9C-9A552A08AA70}" src="https://github.com/user-attachments/assets/cb191eb9-52b3-4720-9aff-cbb3d1daebf3" />
+
+### Coverage Results
+
+Measured on the unmutated baseline RTL with no exclusion file, using code coverage (statements, branches, FEC expressions and conditions, toggles, FSM), functional coverage and assertion coverage.
+
+<img width="1797" height="1132" alt="{AB665D11-3E3A-4E68-9F03-7FCF40F41DF4}" src="https://github.com/user-attachments/assets/4328046f-b53f-46fd-bc8f-a93fdc755b32" />
 
 
-Reported verification achievements:
+### Gaps that cannot be closed with legal stimulus
 
-100% functional coverage — all defined functional coverage bins were exercised.
-
-### Toggle coverage Gaps
-<img width="1837" height="654" alt="{A6C66B24-0352-4EC9-AF8E-B9CBBA1058AB}" src="https://github.com/user-attachments/assets/3a0389e1-8833-46dd-88d8-2dd9c0840f34" />
+**Toggle**
 
 | Signal | Reason |
 |---|---|
@@ -68,26 +70,22 @@ Reported verification achievements:
 | `rreg[7:0]` | The register is declared but never used in the RTL. |
 | `spsr[5:4]` | These status bits are tied to 0 (`assign spsr[5:4] = 2'b00`). |
 
-###  Expression Coverage
-<img width="2978" height="382" alt="{3E058842-ABDB-4D2F-B146-E95DBE14E09F}" src="https://github.com/user-attachments/assets/76d74be7-6e99-4c74-938a-35e6ce799dc5" />
-<img width="3067" height="380" alt="image" src="https://github.com/user-attachments/assets/130e1a04-e338-4be3-a51a-d33d97cf14e1" />
-<img width="2993" height="313" alt="{26886467-4680-4C8F-B136-6B7A56D9EF84}" src="https://github.com/user-attachments/assets/289d0b7c-6425-4536-93da-b932d5968b84" />
+**Expression**
 
 | Expression | Uncovered term | Reason |
 |---|---|---|
 | `cyc_i & stb_i` | `cyc_i = 0` | It needs `stb_i` asserted without `cyc_i`. `STB_I` is only valid inside an active `CYC_I`, so this is not legal Wishbone. |
 | `((wb_acc & adr_i==2) & ack_o) & we_i` | `wb_acc = 0` | It needs `ack_o = 1` with no active request. The DUT generates `ack_o` only from `wb_acc` (`ack_o <= wb_acc & ~ack_o`), and a compliant master holds the request until `ack_o`. |
 
- 
- ### FSM Coverage
-<img width="912" height="213" alt="{BDC46818-AB4C-4634-AB0A-ACF01C14ED2F}" src="https://github.com/user-attachments/assets/262952c2-c62a-4bfe-9885-adc7fff0a93d" />
+**FSM**
 
 | State / Transition | Reason |
 |---|---|
 | `st3` (`2'b10`) and `st3 -> st0` | No transition in the RTL ever enters state `2'b10`. The branch is only a safety net that returns the FSM to idle after an illegal state, so it is unreachable with legal stimulus. |
+
 ### SystemVerilog Assertions
 
-Nine concurrent assertions are bound to the DUT and check the following:
+Eight concurrent assertions are bound to the DUT and check the following:
 
 * `ack_one_cycle` — `ACK` is asserted for exactly one clock cycle per access.
 * `write_en_ack` — every Wishbone write receives an `ACK`.
@@ -97,7 +95,6 @@ Nine concurrent assertions are bound to the DUT and check the following:
 * `fsm_idle_when_disabled` — the FSM returns to idle when SPI is disabled.
 * `sck_stable_state01` — `SCK` holds its value in the first half of a clock period unless enabled.
 * `sck_toggle_state01` — `SCK` toggles in FSM state `01` on an enable tick.
-* `sck_toggle_state11` — `SCK` toggles in FSM state `11` on an enable tick, except for the final bit in CPHA=1 mode.
 
 ### Additional Assertions (added for mutation testing)
 
@@ -150,7 +147,7 @@ Mutation testing measures whether the verification environment actually notices 
 * The new assertions were written after seeing which mutants escaped, so the 6/6 result shows the gaps were closed, not that the original environment was sufficient.
 * Six hand-picked bugs is a small mutant set. It shows the checkers react to these bugs, not that all bugs would be caught.
 * While preparing the baseline, a testbench bug was found: the RX FIFO drain loops in `fifo_burst` read one entry too many, which left stale entries and caused about 50% scoreboard mismatches. A `drain_rx()` task in `spi_bfm.sv` fixes it.
-* The coverage figures above were measured before the mutation-testing changes and have not been re-measured.
+* The coverage results above were measured after the mutation-testing changes, so they include the drain fix and the added assertions .
  
 ## Project Objective
 
