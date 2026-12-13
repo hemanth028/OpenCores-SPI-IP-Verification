@@ -12,30 +12,20 @@ class spi_tx;
 		adr_i inside {2'b00, 2'b01, 2'b10, 2'b11};
 	}
 	constraint data_c {
-    if (adr_i == 2'b00)
-      /*  dat_i inside {
-            8'h50, 8'h51, 8'h52, 8'h53,
-            8'h54, 8'h55, 8'h56, 8'h57,
-            8'h58, 8'h59, 8'h5A, 8'h5B,
-            8'h5C, 8'h5D, 8'h5E, 8'h5F,
-            8'hD0, 8'hD1, 8'hD2, 8'hD3
-        };*/
-   //   dat_i inside {
-   	//	     8'hD0,8'hD1,8'hD2,8'hD3};
-    	dat_i inside {
-    8'h50, 8'h51, 8'h52, 8'h53,
-    8'h70, 8'h71, 8'h72, 8'h73,
-    8'hD0, 8'hD1, 8'hD2, 8'hD3,
-    8'hF0, 8'hF1, 8'hF2, 8'hF3
-};
-
-	else if (adr_i == 2'b11)
-        dat_i inside {
-            8'h00, 8'h01, 8'h02, 8'h03,
-            8'h40, 8'h41, 8'h42, 8'h43,
-            8'h80, 8'h81, 8'h82, 8'h83,
-            8'hC0, 8'hC1, 8'hC2, 8'hC3
-        };
+    // SPCR : all four modes now, spe kept 1 here (spe=0 is done in bfm extra_access)
+    if (adr_i == 2'b00) {
+        dat_i[6]   == 1'b1;                      // SPE
+        dat_i[7]   dist {1'b0:=3, 1'b1:=1};      // SPIE
+        dat_i[5]   dist {1'b0:=3, 1'b1:=1};      // DWOM
+        dat_i[3:2] inside {[0:3]};               // CPOL / CPHA
+        dat_i[1:0] inside {[0:3]};               // SPR
+    }
+    // SPER : icnt + extended clock rate (mostly the fast ones so sim doesnt crawl)
+    else if (adr_i == 2'b11) {
+        dat_i[7:6] inside {[0:3]};               // ICNT
+       // dat_i[5:2] == 4'b0000;
+        dat_i[1:0] dist {2'd0:=5, 2'd1:=3, 2'd2:=2, 2'd3:=1};   // SPRE
+    }
 	}
 
 	function void print(string name="spi_tx");

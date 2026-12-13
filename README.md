@@ -127,6 +127,16 @@ Nine concurrent assertions are bound to the DUT and check the following:
 * `sck_toggle_state01` — `SCK` toggles in FSM state `01` on an enable tick.
 * `sck_toggle_state11` — `SCK` toggles in FSM state `11` on an enable tick, except for the final bit in CPHA=1 mode.
 
+### Additional Assertions (added for mutation testing)
+
+Five more concurrent assertions were added to the same bound `spi_sva` module. They are listed separately because they were written after the mutation results showed which bugs the original checkers missed.
+
+* `MOSI MSB first` — at every shift edge, `MOSI` equals the bit of the byte taken from the write FIFO.
+* `SCK half period` — the spacing between enable ticks inside a frame follows the SPR/SPRE divider table.
+* `idle SCK level` — when idle, `SCK` equals `CPOL`.
+* `frame length` — exactly 8 shift edges occur per frame.
+* `ICNT interrupt` — the transfer interrupt matches a small reference model of the ICNT counter.
+
 ### Functional Coverage
 
 Functional coverage is implemented in three covergroups that exercise SPI configurations, register accesses, and FIFO conditions:
@@ -135,12 +145,58 @@ Functional coverage is implemented in three covergroups that exercise SPI config
 * **Register access coverage:** SPCR, SPSR, data FIFO, and SPER read/write combinations, `SPIE` and `SPE` settings, `ICNT` values, SPSR flag-clear values, and the write/read FIFO full, empty, and collision flags.
 * **Clock-rate coverage:** `SPR` × `SPRE` cross sampled when data is pushed to the write FIFO.
   
+## Mutation Testing
+
+Mutation testing measures whether the verification environment actually notices bugs. Six single-line bugs are injected into the RTL with compile-time macros (`` `ifdef BUG_n ``). Without any `BUG_n` defined, the RTL is identical to the original.
+
+| ID | Injected bug | Where |
+|---|---|---|
+| `BUG_1` | CPOL: idle `sck_o` forced to 0 instead of `cpol` | idle state |
+| `BUG_2` | CPHA: first-edge condition inverted (`~cpha`) | idle state |
+| `BUG_3` | Clock divider: SPR=1 reload value `1` changed to `2` | divider table |
+| `BUG_4` | MOSI bit order: `treg[7]` changed to `treg[0]` | `mosi_o` |
+| `BUG_5` | Frame length: bit counter reload `7` changed to `6` (7-bit frame) | idle state |
+| `BUG_6` | Interrupt count: transfer counter decrements by 2 instead of 1 | `tcnt` |
+
+### Results
+
+| ID | Original checkers only | After adding the new assertions |
+|---|---|---|
+| `BUG_1` CPOL | Detected only by simulation timeout, no checker fired | Detected by the idle-`SCK` assertion |
+| `BUG_2` CPHA | Detected by the scoreboard | Detected by the scoreboard (still no assertion for it) |
+| `BUG_3` Divider | **Escaped** | Detected by the half-period assertion |
+| `BUG_4` MOSI order | **Escaped** | Detected by the MOSI assertion |
+| `BUG_5` Frame length | Detected only by simulation timeout, no checker fired | Detected by the MOSI and frame-length assertions |
+| `BUG_6` Interrupt count | **Escaped** | Detected by the ICNT reference-model assertion |
+
+* Original environment: 3 of 6 detected, and only `BUG_2` by a real checker.
+* After the additions: 6 of 6 detected, on every seed run (3 seeds with the original run, 1 seed re-checked after the final merge).
+* The unmutated baseline passes with 150/150 scoreboard matches and no assertion errors.
+
+### Notes and limitations
+
+* The new assertions were written after seeing which mutants escaped, so the 6/6 result shows the gaps were closed, not that the original environment was sufficient.
+* `BUG_2` (CPHA) is detected only by the scoreboard and only late in the run; it has no dedicated assertion yet.
+* Six hand-picked bugs is a small mutant set. It shows the checkers react to these bugs, not that all bugs would be caught.
+* While preparing the baseline, a testbench bug was found: the RX FIFO drain loops in `fifo_burst` read one entry too many, which left stale entries and caused about 50% scoreboard mismatches. A `drain_rx()` task in `spi_bfm.sv` fixes it.
+* The coverage figures above were measured before the mutation-testing changes and have not been re-measured.
+
+### Running it
+
+```bash
+bash check_all.sh                        # baseline + all 6 mutants, prints PASS/FAIL
+SEEDS="1 2 3" TMO=90 bash check_all.sh   # choose seeds and per-run timeout (seconds)
+```
+
+`run_mutation.sh` compiles each mutant into its own library and runs every seed with `vsim -sv_seed`. `mut_report.py` builds the summary table and a CSV of the results (mutant, seed, detected, first checker, time of first failure). `mut_trace.sv` logs the time of the first scoreboard mismatch.
+
 ## Python-Based Automation and Scripting
 
 Python scripting is utilized within the verification workflow to manage execution and analyze simulation data. Key capabilities include:
 
 * **Regression Automation:** Scripts to run individual tests or batch simulation runs using different seed values and configurations.
 * **Log Parsing:** Post-simulation log processing to scan for warnings, UVM/SystemVerilog errors, and test pass/fail status.
+* **Mutation Regression:** `run_mutation.sh`, `check_all.sh` and `mut_report.py` run every mutant across seeds and record detected/escaped status, the first checker to fire, and the time of the first failure.
 
 ## Project Objective
 

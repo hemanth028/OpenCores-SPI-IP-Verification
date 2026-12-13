@@ -166,7 +166,11 @@ module simple_spi_top(
     else
       case (espr) // synopsys full_case parallel_case
         4'b0000: clkcnt <= #1 12'h0;   // 2   -- original M68HC11 coding
+`ifdef BUG_3
+        4'b0001: clkcnt <= #1 12'h2;   // divider 4 -> 6
+`else
         4'b0001: clkcnt <= #1 12'h1;   // 4   -- original M68HC11 coding
+`endif
         4'b0010: clkcnt <= #1 12'h3;   // 16  -- original M68HC11 coding
         4'b0011: clkcnt <= #1 12'hf;   // 32  -- original M68HC11 coding
         4'b0100: clkcnt <= #1 12'h1f;  // 8
@@ -201,14 +205,26 @@ module simple_spi_top(
          case (state) //synopsys full_case parallel_case
            2'b00: // idle state
               begin
+`ifdef BUG_5
+                  bcnt  <= #1 3'h6;   // 7-bit frame
+`else
                   bcnt  <= #1 3'h7;   // set transfer counter
+`endif
                   treg  <= #1 wfdout; // load transfer register
+`ifdef BUG_1
+                  sck_o <= #1 1'b0;   // CPOL: idle level ignores cpol
+`else
                   sck_o <= #1 cpol;   // set sck
+`endif
  
                   if (~wfempty) begin
                     wfre  <= #1 1'b1;
                     state <= #1 2'b01;
+`ifdef BUG_2
+                    if (~cpha) sck_o <= #1 ~sck_o;   // CPHA inverted
+`else
                     if (cpha) sck_o <= #1 ~sck_o;
+`endif
                   end
               end
  
@@ -237,7 +253,11 @@ module simple_spi_top(
          endcase
       end
  
+`ifdef BUG_4
+  assign mosi_o = treg[0];   // MOSI takes wrong bit
+`else
   assign mosi_o = treg[7];
+`endif
  
  
   // count number of transfers (for interrupt generation)
@@ -247,11 +267,14 @@ module simple_spi_top(
       tcnt <= #1 icnt;
     else if (rfwe) // rfwe gets asserted when all bits have been transfered
       if (|tcnt)
+`ifdef BUG_6
+        tcnt <= #1 tcnt - 2'h2;   // interrupt counter steps by 2
+`else
         tcnt <= #1 tcnt - 2'h1;
+`endif
       else
         tcnt <= #1 icnt;
  
   assign tirq = ~|tcnt & rfwe;
  
 endmodule
-

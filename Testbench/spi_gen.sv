@@ -31,7 +31,7 @@ class  spi_gen;
 	endtask
 
 	task spcr(spi_tx tx);
-		if(!tx.randomize() with{tx.adr_i==2'b00;tx.we_i==1'b1;})//tx.dat_i==8'hd2;})
+		if(!tx.randomize() with{tx.adr_i==2'b00;tx.we_i==1'b1;})
 				$error("randmization 1 failed");
 			else begin
 				$display("randomization 1 done");
@@ -41,7 +41,7 @@ class  spi_gen;
 	endtask
 	
 	task sper(spi_tx tx);
-		if(!tx.randomize() with{tx.adr_i==2'b11;tx.we_i==1'b1;tx.dat_i==8'h00;})
+		if(!tx.randomize() with{tx.adr_i==2'b11;tx.we_i==1'b1;})
 				$error("randmization sper failed");
 			else begin
 				$display("randomization sper done");
@@ -60,5 +60,4 @@ class  spi_gen;
 			end
 	endtask
 endclass
-
 //here three tx is instantiated bcoz So at the end, tx only represents your FIFO transaction.If  i want to generate three separate Wishbone transactions,three objects are needed.

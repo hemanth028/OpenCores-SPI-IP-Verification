@@ -49,13 +49,13 @@ end
       wait((spi_common::match + spi_common::mismatch)==spi_common::count);
     //  $display("count=%0d  match=%0d  mismatch=%0d  bfm_count=%0d gen_count=%0d",spi_common::count,spi_common::match,spi_common::mis_match,spi_common::bfm_count,shr_common::gen_count );
 
-     	 $display("###########################################################################");
+     	 $display("################################################");
       if(spi_common::match==spi_common::count && spi_common::mismatch==1'b0)
        		 $display("\tTEST PASSED :\tmatch=%0d\tmismatch=%0d", spi_common::match,spi_common::mismatch);
       	else
         	$display("\tTEST FAILED :\tmatch=%0d\tmismatch=%0d", spi_common::match, spi_common::mismatch);
-      	$display("##########################################################################");
-      	#50 $finish;
+      	$display("############################################");
+      	#100 $finish;
 	end
 bind simple_spi_top spi_sva sva_inst (
     .clk_i  (clk_i),
@@ -71,6 +71,13 @@ bind simple_spi_top spi_sva sva_inst (
 
     .spcr   (spcr),
     .state  (state),
-    .ena    (ena)
+    .bcnt   (bcnt),
+    .ena    (ena),
+    .mosi_o (mosi_o),
+    .wfdout (wfdout),
+    .wfempty(wfempty),
+    .rfwe   (rfwe),
+    .tirq   (tirq),
+    .sper   (sper)
 );
 endmodule
