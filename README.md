@@ -54,9 +54,7 @@ The testbench follows a modular, class-based architecture with separate componen
 
 ### Coverage Results
 
-Measured on the unmutated baseline RTL with no exclusion file, using code coverage (statements, branches, FEC expressions and conditions, toggles, FSM), functional coverage and assertion coverage.
-
-<img width="1797" height="1132" alt="{AB665D11-3E3A-4E68-9F03-7FCF40F41DF4}" src="https://github.com/user-attachments/assets/4328046f-b53f-46fd-bc8f-a93fdc755b32" />
+<img width="1695" height="1226" alt="{CDC1D26E-A740-4D55-BBC6-8A9B9930B3C9}" src="https://github.com/user-attachments/assets/61b216de-42a0-4868-95a1-becd8d391c55" />
 
 
 ### Gaps that cannot be closed with legal stimulus
