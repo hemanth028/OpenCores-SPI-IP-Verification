@@ -85,34 +85,6 @@ Reported verification achievements:
 | State / Transition | Reason |
 |---|---|
 | `st3` (`2'b10`) and `st3 -> st0` | No transition in the RTL ever enters state `2'b10`. The branch is only a safety net that returns the FSM to idle after an illegal state, so it is unreachable with legal stimulus. |
-### Transaction-Based Verification
-
-SystemVerilog transaction classes are used to generate and transfer stimulus through the testbench components.
-
-### Wishbone Interface Verification
-
-The environment verifies register accesses and Wishbone transactions, including:
-
-* Read transactions
-* Write transactions
-* Address and data handling
-* `ACK` generation
-* SPI configuration programming
-
-### SPI Transfer Verification
-
-SPI transactions are monitored and checked for:
-
-* `SCK` behavior
-* `MOSI` data
-* `MISO` data
-* 8-bit data transfers
-* Received data correctness
-
-### Scoreboard
-
-A scoreboard compares the expected transaction data against the data observed from the DUT and reports matching or mismatching transactions.
-
 ### SystemVerilog Assertions
 
 Nine concurrent assertions are bound to the DUT and check the following:
@@ -145,7 +117,7 @@ Functional coverage is implemented in three covergroups that exercise SPI config
 * **Register access coverage:** SPCR, SPSR, data FIFO, and SPER read/write combinations, `SPIE` and `SPE` settings, `ICNT` values, SPSR flag-clear values, and the write/read FIFO full, empty, and collision flags.
 * **Clock-rate coverage:** `SPR` × `SPRE` cross sampled when data is pushed to the write FIFO.
   
-## Mutation Testing
+## Testing
 
 Mutation testing measures whether the verification environment actually notices bugs. Six single-line bugs are injected into the RTL with compile-time macros (`` `ifdef BUG_n ``). Without any `BUG_n` defined, the RTL is identical to the original.
 
@@ -176,28 +148,10 @@ Mutation testing measures whether the verification environment actually notices 
 ### Notes and limitations
 
 * The new assertions were written after seeing which mutants escaped, so the 6/6 result shows the gaps were closed, not that the original environment was sufficient.
-* `BUG_2` (CPHA) is detected only by the scoreboard and only late in the run; it has no dedicated assertion yet.
 * Six hand-picked bugs is a small mutant set. It shows the checkers react to these bugs, not that all bugs would be caught.
 * While preparing the baseline, a testbench bug was found: the RX FIFO drain loops in `fifo_burst` read one entry too many, which left stale entries and caused about 50% scoreboard mismatches. A `drain_rx()` task in `spi_bfm.sv` fixes it.
 * The coverage figures above were measured before the mutation-testing changes and have not been re-measured.
-
-### Running it
-
-```bash
-bash check_all.sh                        # baseline + all 6 mutants, prints PASS/FAIL
-SEEDS="1 2 3" TMO=90 bash check_all.sh   # choose seeds and per-run timeout (seconds)
-```
-
-`run_mutation.sh` compiles each mutant into its own library and runs every seed with `vsim -sv_seed`. `mut_report.py` builds the summary table and a CSV of the results (mutant, seed, detected, first checker, time of first failure). `mut_trace.sv` logs the time of the first scoreboard mismatch.
-
-## Python-Based Automation and Scripting
-
-Python scripting is utilized within the verification workflow to manage execution and analyze simulation data. Key capabilities include:
-
-* **Regression Automation:** Scripts to run individual tests or batch simulation runs using different seed values and configurations.
-* **Log Parsing:** Post-simulation log processing to scan for warnings, UVM/SystemVerilog errors, and test pass/fail status.
-* **Mutation Regression:** `run_mutation.sh`, `check_all.sh` and `mut_report.py` run every mutant across seeds and record detected/escaped status, the first checker to fire, and the time of the first failure.
-
+ 
 ## Project Objective
 
-The objective of this project is to build a reusable verification environment around an existing OpenCores SPI IP and verify its functional behavior. This is achieved through transaction-based stimulus, monitoring, scoreboard checking, assertions, and functional coverage, supported by Python scripting for simulation automation and workflow efficiency.
+The objective of this project is to build a reusable verification environment around an existing OpenCores SPI IP and verify its functional behavior. This is achieved through transaction-based stimulus, monitoring, scoreboard checking, assertions, and functional coverage.
