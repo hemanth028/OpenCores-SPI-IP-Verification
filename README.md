@@ -54,10 +54,12 @@ The testbench follows a modular, class-based architecture with separate componen
 
 ### Coverage Results
 
-<img width="1695" height="1226" alt="{CDC1D26E-A740-4D55-BBC6-8A9B9930B3C9}" src="https://github.com/user-attachments/assets/61b216de-42a0-4868-95a1-becd8d391c55" />
+<img width="1643" height="1191" alt="{12F69A59-6A1B-4815-A717-3C6EF05D79C3}" src="https://github.com/user-attachments/assets/8a13bf71-bd5e-47a2-a7b8-91ada289f2ae" />
 
 
 ### Gaps that cannot be closed with legal stimulus
+
+The items below are the known unreachable cases. The remaining statement, branch and condition misses, and any toggle misses not listed here, have not been analysed individually.
 
 **Toggle**
 
@@ -145,8 +147,8 @@ Mutation testing measures whether the verification environment actually notices 
 * The new assertions were written after seeing which mutants escaped, so the 6/6 result shows the gaps were closed, not that the original environment was sufficient.
 * Six hand-picked bugs is a small mutant set. It shows the checkers react to these bugs, not that all bugs would be caught.
 * While preparing the baseline, a testbench bug was found: the RX FIFO drain loops in `fifo_burst` read one entry too many, which left stale entries and caused about 50% scoreboard mismatches. A `drain_rx()` task in `spi_bfm.sv` fixes it.
-* The coverage results above were measured after the mutation-testing changes, so they include the drain fix and the added assertions .
- 
+* The coverage results above were measured after the mutation-testing changes, so they include the drain fix and the added assertions (8 original + 5 added = 13 assertions).
+
 ## Project Objective
 
 The objective of this project is to build a reusable verification environment around an existing OpenCores SPI IP and verify its functional behavior. This is achieved through transaction-based stimulus, monitoring, scoreboard checking, assertions, and functional coverage.
